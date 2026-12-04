@@ -73,6 +73,7 @@ export function App() {
   const [activityData, setActivityData] = useState<ActivityFeedResponse | null>(null);
 
   const [initialLoading, setInitialLoading] = useState(true);
+  const [slowColdStart, setSlowColdStart] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [errorState, setErrorState] = useState<{ message: string; endpoint?: string; status?: number } | null>(null);
 
@@ -163,6 +164,15 @@ export function App() {
     },
     [timeRange, selectedProjectId],
   );
+
+  useEffect(() => {
+    if (!initialLoading) {
+      setSlowColdStart(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlowColdStart(true), 3500);
+    return () => window.clearTimeout(timer);
+  }, [initialLoading]);
 
   useEffect(() => {
     void fetchAllTelemetry({ silent: Boolean(dashboardData) });
@@ -467,11 +477,21 @@ export function App() {
                 )}
 
                 {initialLoading ? (
-                  activeTab === "projects" ? (
-                    <PanelGridSkeleton cards={6} />
-                  ) : (
-                    <OverviewSkeleton />
-                  )
+                  <div className="space-y-4">
+                    {slowColdStart && (
+                      <div className="panel-surface flex items-center gap-3 rounded-xl border-indigo-400/25 px-4 py-3 text-xs text-slate-300 animate-fade-up">
+                        <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-indigo-400" />
+                        <span>
+                          Waking up backend telemetry service — free-tier cloud containers can take 20–45 seconds on cold start.
+                        </span>
+                      </div>
+                    )}
+                    {activeTab === "projects" ? (
+                      <PanelGridSkeleton cards={6} />
+                    ) : (
+                      <OverviewSkeleton />
+                    )}
+                  </div>
                 ) : (
                   <>
                     {activeTab === "overview" && dashboardData && (

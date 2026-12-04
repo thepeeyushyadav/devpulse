@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 import os
+import sys
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import List
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+
+_BACKEND_DIR = str(Path(__file__).resolve().parent)
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
 
 try:
     from .schemas import (
@@ -61,7 +67,7 @@ app.add_middleware(
 )
 
 
-@app.get("/", tags=["System"])
+@app.api_route("/", methods=["GET", "HEAD"], tags=["System"])
 def root() -> dict:
     return {
         "service": "DevPulse API",
@@ -72,7 +78,7 @@ def root() -> dict:
     }
 
 
-@app.get("/api/health", response_model=HealthResponse, tags=["System"])
+@app.api_route("/api/health", methods=["GET", "HEAD"], response_model=HealthResponse, tags=["System"])
 def health_check() -> HealthResponse:
     projects_count, events_count, developers_count, uptime = store.get_health()
     return HealthResponse(
@@ -175,3 +181,10 @@ def log_coding_session(payload: LogSessionRequest) -> LogSessionResponse:
         return store.log_session(payload)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    port = int(os.environ.get("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

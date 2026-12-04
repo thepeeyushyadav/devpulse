@@ -11,7 +11,7 @@ import type {
   TimeRange,
 } from "../types/api";
 
-const FALLBACK_API_URL = import.meta.env.DEV ? "https://devpulse-7lbd.onrender.com" : "";
+const FALLBACK_API_URL = import.meta.env.DEV ? "http://localhost:8000" : "";
 
 export const API_BASE_URL = (import.meta.env.VITE_API_URL || FALLBACK_API_URL)
   .trim()
@@ -31,7 +31,8 @@ export class ApiError extends Error {
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+  // Allow sufficient time for cloud free-tier container cold starts (~30-50s).
+  const timeoutId = window.setTimeout(() => controller.abort(), 65000);
   const url = `${API_BASE_URL}${path}`;
 
   try {
@@ -57,13 +58,26 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       throw new ApiError(detail, response.status, path);
     }
 
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new ApiError(
+        "Backend API returned non-JSON content. Ensure VITE_API_URL points to the live FastAPI service.",
+        response.status,
+        path,
+      );
+    }
+
     return (await response.json()) as T;
   } catch (err) {
     if (err instanceof ApiError) {
       throw err;
     }
     if (err instanceof DOMException && err.name === "AbortError") {
-      throw new ApiError("Request timed out while waiting for the DevPulse API.", 408, path);
+      throw new ApiError(
+        "Request timed out while waiting for the DevPulse backend API.",
+        408,
+        path,
+      );
     }
     throw new ApiError(
       err instanceof Error ? err.message : "Unable to reach the DevPulse backend API.",

@@ -61,7 +61,8 @@ async def asgi_request(
             chunks.append(message.get("body", b""))
 
     await app(scope, receive, send)
-    payload = json.loads(b"".join(chunks).decode("utf-8")) if chunks else {}
+    raw = b"".join(chunks).decode("utf-8")
+    payload = json.loads(raw) if raw.strip() else {}
     return status_code, resp_headers, payload
 
 
@@ -73,6 +74,12 @@ class DevPulseApiTests(unittest.IsolatedAsyncioTestCase):
         status_root, _, root_data = await asgi_request("GET", "/")
         self.assertEqual(status_root, 200)
         self.assertEqual(root_data["status"], "ok")
+
+        status_head_root, _, _ = await asgi_request("HEAD", "/")
+        self.assertEqual(status_head_root, 200)
+
+        status_head_health, _, _ = await asgi_request("HEAD", "/api/health")
+        self.assertEqual(status_head_health, 200)
 
         status_health, headers, health_data = await asgi_request("GET", "/api/health")
         self.assertEqual(status_health, 200)
