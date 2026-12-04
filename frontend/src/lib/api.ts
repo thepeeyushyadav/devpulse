@@ -11,7 +11,7 @@ import type {
   TimeRange,
 } from "../types/api";
 
-const FALLBACK_API_URL = import.meta.env.DEV ? "http://localhost:8000" : "";
+const FALLBACK_API_URL = import.meta.env.DEV ? "https://devpulse-backend-mqc5.onrender.com" : "";
 
 export const API_BASE_URL = (import.meta.env.VITE_API_URL || FALLBACK_API_URL)
   .trim()
